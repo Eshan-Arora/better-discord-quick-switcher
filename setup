@@ -12,6 +12,51 @@ else
   exit 1
 fi
 
-echo "Installing BetterDiscord into Discord Stable..."
-"${betterdiscord_cli[@]}" install --channel stable
+has_client_archive() {
+  local resources="$1/Contents/Resources"
+  [[ -f "$resources/app.asar" || -f "$resources/betterdiscord.app.asar" ]]
+}
+
+mac_stable_client() {
+  local base="$HOME/Library/Application Support/discord"
+  local executable bundle launcher version
+
+  # Prefer the version in use, even if the launcher has staged a newer one.
+  while IFS= read -r executable; do
+    case "$executable" in
+      "$base"/app-*/Discord.app/Contents/MacOS/Discord)
+        bundle=${executable%/Contents/MacOS/Discord}
+        if has_client_archive "$bundle"; then
+          printf '%s\n' "$bundle"
+          return 0
+        fi
+        ;;
+    esac
+  done < <(ps -axo comm=)
+
+  # Reading the launcher's version avoids listing the protected data directory.
+  for launcher in "$HOME/Applications/Discord.app" /Applications/Discord.app; do
+    if has_client_archive "$launcher"; then
+      printf '%s\n' "$launcher"
+      return 0
+    fi
+    [[ -f "$launcher/Contents/Resources/launcher.conf" ]] || continue
+    version=$(plutil -extract CFBundleShortVersionString raw "$launcher/Contents/Info.plist") || continue
+    [[ "$version" =~ ^[0-9]+([.][0-9]+)+$ ]] || continue
+    bundle="$base/app-$version/Discord.app"
+    if has_client_archive "$bundle"; then
+      printf '%s\n' "$bundle"
+      return 0
+    fi
+  done
+  return 1
+}
+
+target=(--channel stable)
+if [[ $(uname -s) == Darwin ]] && bundle=$(mac_stable_client); then
+  target=(--path "$bundle")
+fi
+
+echo "Installing BetterDiscord into Discord Stable (${target[1]})..."
+"${betterdiscord_cli[@]}" install "${target[@]}"
 echo "Done."
