@@ -21,7 +21,7 @@ This is a local plugin and is not available in the BetterDiscord marketplace.
 
 3. In Discord, open **Settings → Plugins** and enable **Better Quick Switcher**.
 
-If BetterDiscord stops loading after a Discord update, reinstall it using your usual method or rerun `./setup`. On macOS, setup locates the Electron client even when the app in Applications is a separate launcher.
+If BetterDiscord stops loading after a Discord update, reinstall it using your usual method or rerun `./setup`. On macOS, if Discord uses a separate launcher and is closed, setup opens it in the background to find the active Electron client. Fully quit and reopen Discord after installation.
 
 ## Controls
 
